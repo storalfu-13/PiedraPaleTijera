@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piedra, Papel o Tijera - Claymorphism Minimal</title>
+    <!-- Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Hoja de estilos personalizada -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Canvas Confetti para celebraciones -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="flex flex-col items-center justify-between p-4 sm:p-6 md:p-8">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-notification" class="fixed top-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl neo-card-sm text-sm font-semibold text-slate-800 transition-all duration-300">
+        <span id="toast-icon">💾</span>
+        <span id="toast-message">Partida guardada correctamente</span>
+    </div>
+
+    <!-- PANTALLA DE INICIO / MENÚ PRINCIPAL -->
+    <div id="start-screen" class="w-full max-w-2xl mx-auto my-auto neo-card rounded-[2rem] p-6 sm:p-10 flex flex-col items-center gap-6 animate-reveal">
+        <div class="flex flex-col items-center text-center gap-2">
+            <div class="w-16 h-16 rounded-[1.35rem] bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[6px_6px_16px_rgba(79,70,229,0.35),inset_0_2px_4px_rgba(255,255,255,0.6)] flex items-center justify-center text-3xl mb-1 text-white">
+                ⚔️
+            </div>
+            <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-slate-900">
+                Piedra, Papel o Tijera
+            </h1>
+            <p class="text-sm font-medium text-slate-500 max-w-md">
+                Configura tu enfrentamiento o continúa una partida guardada
+            </p>
+        </div>
+
+        <!-- Paso 1: Elegir Oponente -->
+        <div class="w-full flex flex-col gap-2.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
+                1. Modo de Oponente
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button id="menu-opp-cpu" onclick="selectMenuOpponent('cpu')" class="neo-btn p-4 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-left flex items-center gap-3.5 text-white">
+                    <span class="text-3xl">🤖</span>
+                    <div>
+                        <div class="font-display font-bold text-base">Jugador vs CPU</div>
+                        <div class="text-xs text-blue-100">Desafía a la inteligencia artificial</div>
+                    </div>
+                </button>
+                <button id="menu-opp-pvp" onclick="selectMenuOpponent('pvp')" class="neo-btn p-4 rounded-2xl bg-slate-50 hover:bg-white text-left flex items-center gap-3.5 text-slate-800">
+                    <span class="text-3xl">👥</span>
+                    <div>
+                        <div class="font-display font-bold text-base">Jugador vs Jugador</div>
+                        <div class="text-xs text-slate-500">Duelo local en la misma pantalla</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Paso 2: Nombres de los Jugadores -->
+        <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="flex flex-col gap-1.5">
+                <label for="menu-p1-name" class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Nombre Jugador 1</label>
+                <input id="menu-p1-name" type="text" value="Jugador 1" maxlength="16" placeholder="Tu nombre" class="w-full bg-slate-100/80 border border-slate-200/80 shadow-[inset_2px_2px_6px_rgba(148,163,184,0.22),inset_-2px_-2px_6px_rgba(255,255,255,0.9)] focus:bg-white focus:border-blue-400 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition">
+            </div>
+            <div id="menu-p2-container" class="hidden flex flex-col gap-1.5">
+                <label for="menu-p2-name" class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Nombre Jugador 2</label>
+                <input id="menu-p2-name" type="text" value="Jugador 2" maxlength="16" placeholder="Nombre del rival" class="w-full bg-slate-100/80 border border-slate-200/80 shadow-[inset_2px_2px_6px_rgba(148,163,184,0.22),inset_-2px_-2px_6px_rgba(255,255,255,0.9)] focus:bg-white focus:border-indigo-400 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition">
+            </div>
+        </div>
+
+        <!-- Paso 3: Formato de Juego -->
+        <div class="w-full flex flex-col gap-2.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
+                2. Formato de Batalla
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button id="menu-rule-free" onclick="selectMenuRule('free')" class="menu-rule-btn neo-btn p-3 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-center">
+                    <div class="text-xl">♾️</div>
+                    <div class="font-display font-bold text-xs sm:text-sm">Libre</div>
+                </button>
+                <button id="menu-rule-bo3" onclick="selectMenuRule('bo3')" class="menu-rule-btn neo-btn p-3 rounded-2xl bg-slate-50 hover:bg-white text-slate-800 text-center">
+                    <div class="text-xl">🥉</div>
+                    <div class="font-display font-bold text-xs sm:text-sm">Mejor de 3</div>
+                </button>
+                <button id="menu-rule-bo5" onclick="selectMenuRule('bo5')" class="menu-rule-btn neo-btn p-3 rounded-2xl bg-slate-50 hover:bg-white text-slate-800 text-center">
+                    <div class="text-xl">🏆</div>
+                    <div class="font-display font-bold text-xs sm:text-sm">Mejor de 5</div>
+                </button>
+                <button id="menu-rule-survival" onclick="selectMenuRule('survival')" class="menu-rule-btn neo-btn p-3 rounded-2xl bg-slate-50 hover:bg-white text-slate-800 text-center">
+                    <div class="text-xl">❤️</div>
+                    <div class="font-display font-bold text-xs sm:text-sm">Supervivencia</div>
+                    <div class="text-[10px] font-semibold opacity-80">5 vidas</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Botones Principales: Nueva Partida o Cargar Partida -->
+        <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+            <button onclick="startNewGameFromMenu()" class="neo-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2">
+                <span>🚀</span> Nueva Partida
+            </button>
+            <button onclick="openLoadModal()" class="neo-btn w-full py-3.5 px-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2">
+                <span>📂</span> Cargar Partida
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL PARA GUARDAR PARTIDA CON NOMBRE PERSONALIZADO -->
+    <div id="save-modal" class="fixed inset-0 z-40 hidden bg-slate-900/30 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md neo-card rounded-[2rem] p-6 flex flex-col gap-4 animate-reveal">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <span>💾</span> Guardar Partida
+                </h2>
+                <button onclick="closeSaveModal()" class="neo-btn w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-xs">
+                    ✕
+                </button>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="custom-save-name" class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Nombre de la partida</label>
+                <input id="custom-save-name" type="text" maxlength="32" placeholder="Ej: Duelo épico contra CPU" class="w-full bg-slate-100/80 border border-slate-200/80 shadow-[inset_2px_2px_6px_rgba(148,163,184,0.22),inset_-2px_-2px_6px_rgba(255,255,255,0.9)] focus:bg-white focus:border-blue-400 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition">
+            </div>
+            <div class="flex justify-end gap-2.5 pt-1">
+                <button onclick="closeSaveModal()" class="neo-btn px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-white text-xs sm:text-sm font-semibold text-slate-600">
+                    Cancelar
+                </button>
+                <button id="confirm-save-btn" onclick="confirmSaveGame()" class="neo-btn px-5 py-2.5 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>💾</span> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN AL VOLVER AL MENÚ PRINCIPAL -->
+    <div id="exit-confirm-modal" class="fixed inset-0 z-40 hidden bg-slate-900/30 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md neo-card rounded-[2rem] p-6 flex flex-col gap-4 animate-reveal">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <span>🏠</span> Volver al Menú Principal
+                </h2>
+                <button onclick="closeExitConfirmModal()" class="neo-btn w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-xs">
+                    ✕
+                </button>
+            </div>
+            <p class="text-sm font-medium text-slate-600">
+                La partida aún no ha terminado. ¿Deseas guardar tu progreso antes de regresar al menú principal?
+            </p>
+            <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-1">
+                <button onclick="closeExitConfirmModal()" class="neo-btn px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-white text-xs sm:text-sm font-semibold text-slate-700">
+                    Seguir jugando
+                </button>
+                <button onclick="exitWithoutSaving()" class="neo-btn px-4 py-2.5 rounded-2xl bg-gradient-to-br from-rose-400 to-rose-500 text-white text-xs sm:text-sm font-semibold">
+                    Salir sin guardar
+                </button>
+                <button onclick="saveAndExitToMenu()" class="neo-btn px-4 py-2.5 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white text-xs sm:text-sm font-bold">
+                    Guardar y salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PARA CARGAR PARTIDAS GUARDADAS -->
+    <div id="load-modal" class="fixed inset-0 z-40 hidden bg-slate-900/30 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg neo-card rounded-[2rem] p-6 flex flex-col gap-4 animate-reveal">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <span>📂</span> Partidas Guardadas
+                </h2>
+                <button onclick="closeLoadModal()" class="neo-btn w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-xs">
+                    ✕
+                </button>
+            </div>
+            <div id="saved-games-list" class="flex flex-col gap-3 max-h-72 overflow-y-auto pr-1">
+                <div class="text-center py-8 text-sm font-medium text-slate-400">Buscando partidas guardadas...</div>
+            </div>
+            <div class="flex justify-end">
+                <button onclick="closeLoadModal()" class="neo-btn px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-white text-xs sm:text-sm font-semibold text-slate-700">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal del Juego (Oculto hasta iniciar o cargar) -->
+    <div id="game-container" class="hidden w-full max-w-4xl mx-auto flex flex-col gap-5">
+
+        <!-- Cabecera y Controles Superiores -->
+        <header class="flex flex-col md:flex-row items-center justify-between gap-4 neo-card rounded-[1.75rem] p-4 sm:px-6">
+            <div class="flex items-center gap-3.5 shrink-0">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[4px_4px_10px_rgba(79,70,229,0.3),inset_0_2px_3px_rgba(255,255,255,0.6)] flex items-center justify-center text-2xl shrink-0 text-white">
+                    ⚔️
+                </div>
+                <div>
+                    <h1 class="font-display text-xl sm:text-2xl font-extrabold whitespace-nowrap text-slate-900">
+                        Piedra, Papel o Tijera
+                    </h1>
+                    <p id="header-subtitle" class="text-xs font-medium text-slate-500">Desafía a la Inteligencia Artificial</p>
+                </div>
+            </div>
+
+            <!-- Indicador de Modo Activo y Controles de Partida Organizados -->
+            <div class="flex flex-col items-center md:items-end gap-2 w-full md:w-auto">
+                <div class="flex items-center justify-center md:justify-end gap-2 w-full">
+                    <div class="px-3.5 py-1 rounded-full bg-slate-100/90 border border-white shadow-[inset_2px_2px_4px_rgba(148,163,184,0.2),inset_-2px_-2px_4px_rgba(255,255,255,0.9)] text-xs font-semibold text-slate-600 flex items-center gap-1.5 whitespace-nowrap">
+                        <span id="active-mode-badge">🤖 CPU · ♾️ Libre</span>
+                    </div>
+
+                    <button id="sound-toggle" onclick="toggleSound()" title="Activar/Desactivar sonido" class="neo-btn w-8 h-8 rounded-full bg-white text-slate-700 flex items-center justify-center text-sm shrink-0">
+                        🔊
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center md:justify-end gap-2.5 w-full">
+                    <button id="save-game-btn" onclick="openSaveModal()" title="Guardar progreso de la partida" class="neo-btn px-3.5 py-2 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <span>💾</span>
+                        <span>Guardar</span>
+                    </button>
+
+                    <button onclick="resetGame()" title="Reiniciar marcador" class="neo-btn px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-rose-500 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <span>🔄</span>
+                        <span>Reiniciar</span>
+                    </button>
+
+                    <button onclick="handleReturnToMenuClick()" title="Volver al menú principal" class="neo-btn px-3.5 py-2 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <span>🏠</span>
+                        <span>Menú Principal</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Barra de Nombres Editables (Visible en modo 1 vs 1) -->
+        <div id="pvp-names-bar" class="hidden neo-card-sm rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 whitespace-nowrap">Jugador 1:</span>
+                <input id="p1-name-input" type="text" value="Jugador 1" maxlength="16" oninput="updatePlayerNames()" class="w-full sm:w-40 bg-slate-100/80 border border-slate-200/80 shadow-[inset_2px_2px_4px_rgba(148,163,184,0.2)] rounded-xl px-3 py-1 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:bg-white">
+            </div>
+            <span class="text-xs font-medium text-slate-400 hidden md:inline">🔒 Elecciones ocultas hasta que ambos elijan</span>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 whitespace-nowrap">Jugador 2:</span>
+                <input id="p2-name-input" type="text" value="Jugador 2" maxlength="16" oninput="updatePlayerNames()" class="w-full sm:w-40 bg-slate-100/80 border border-slate-200/80 shadow-[inset_2px_2px_4px_rgba(148,163,184,0.2)] rounded-xl px-3 py-1 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:bg-white">
+            </div>
+        </div>
+
+        <!-- Marcador en Tiempo Real -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
+            <div class="neo-card-sm rounded-[1.5rem] p-3.5 sm:p-4 flex flex-col items-center justify-center">
+                <span id="score-p1-label" class="text-xs uppercase tracking-wider font-bold text-emerald-600 truncate max-w-full">Tus Victorias</span>
+                <span id="score-player" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-800 mt-1">0</span>
+            </div>
+
+            <div class="neo-card-sm rounded-[1.5rem] p-3.5 sm:p-4 flex flex-col items-center justify-center">
+                <span class="text-xs uppercase tracking-wider font-bold text-slate-400">Empates</span>
+                <span id="score-draws" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-600 mt-1">0</span>
+            </div>
+
+            <div class="neo-card-sm rounded-[1.5rem] p-3.5 sm:p-4 flex flex-col items-center justify-center">
+                <span id="score-p2-label" class="text-xs uppercase tracking-wider font-bold text-rose-500 truncate max-w-full">Computadora</span>
+                <span id="score-cpu" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-800 mt-1">0</span>
+            </div>
+
+            <div class="neo-card-sm rounded-[1.5rem] p-3.5 sm:p-4 flex flex-col items-center justify-center">
+                <span id="streak-label" class="text-xs uppercase tracking-wider font-bold text-amber-500 truncate max-w-full">Racha Actual</span>
+                <div class="flex items-center gap-1.5 mt-1">
+                    <span id="streak-count" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-800">0</span>
+                    <span id="streak-fire" class="text-xl opacity-30 transition-all">🔥</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barra de progreso para modos Mejor de 3 / Mejor de 5 / Supervivencia -->
+        <div id="match-progress-banner" class="hidden neo-card-sm rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+            <span id="match-mode-label" class="font-bold text-indigo-600">Modo: Mejor de 3 (Gana 2 rondas)</span>
+            <span id="match-round-counter" class="text-slate-600 font-semibold bg-slate-100 px-3 py-0.5 rounded-full">Ronda 1</span>
+        </div>
+
+        <!-- Barra de Vidas para Modo Supervivencia (5 Vidas cada jugador) -->
+        <div id="survival-lives-bar" class="hidden neo-card-sm rounded-[1.5rem] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+            <div class="flex flex-col items-start gap-1">
+                <span id="survival-p1-name" class="text-xs font-bold uppercase tracking-wider text-blue-600">Tus Vidas</span>
+                <div id="p1-hearts-container" class="flex items-center gap-1 text-lg sm:text-2xl">
+                    ❤️❤️❤️❤️❤️
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <span class="px-3.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 text-xs font-bold uppercase tracking-widest">
+                    Supervivencia
+                </span>
+            </div>
+
+            <div class="flex flex-col items-end gap-1">
+                <span id="survival-p2-name" class="text-xs font-bold uppercase tracking-wider text-rose-500">Vidas CPU</span>
+                <div id="p2-hearts-container" class="flex items-center gap-1 text-lg sm:text-2xl">
+                    ❤️❤️❤️❤️❤️
+                </div>
+            </div>
+        </div>
+
+        <!-- Arena de Duelo Principal -->
+        <main id="arena-card" class="neo-card rounded-[2rem] p-6 sm:p-8 flex flex-col items-center justify-between gap-6 transition-all duration-300 relative overflow-hidden">
+            
+            <!-- Banner de Mensaje / Resultado -->
+            <div class="text-center min-h-[3.5rem] flex flex-col items-center justify-center">
+                <h2 id="result-title" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 transition-all">
+                    ¡Elige tu jugada!
+                </h2>
+                <p id="result-subtitle" class="text-sm font-medium text-slate-500 mt-1">
+                    Selecciona Piedra, Papel o Tijera para comenzar
+                </p>
+            </div>
+
+            <!-- Escenario de Manos (Jugador 1 vs CPU/Jugador 2) -->
+            <div class="w-full grid grid-cols-3 items-center justify-items-center my-2 sm:my-4">
+                <div class="flex flex-col items-center gap-3">
+                    <span id="arena-p1-badge" class="px-3.5 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200/70 text-xs font-bold uppercase tracking-wider truncate max-w-[110px] sm:max-w-[150px]">
+                        Tú
+                    </span>
+                    <div id="player-hand-box" class="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-[2rem] bg-slate-100/90 border border-white shadow-[inset_4px_4px_10px_rgba(148,163,184,0.22),inset_-4px_-4px_10px_rgba(255,255,255,0.95)] flex items-center justify-center transition-all">
+                        <span id="player-hand" class="text-5xl sm:text-6xl md:text-7xl select-none">🤜</span>
+                    </div>
+                    <span id="player-choice-label" class="text-xs sm:text-sm font-semibold text-slate-500 h-5">Listo</span>
+                </div>
+
+                <div class="flex flex-col items-center justify-center">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border border-slate-100 shadow-[6px_6px_14px_rgba(148,163,184,0.25),-4px_-4px_10px_rgba(255,255,255,0.95)] flex items-center justify-center font-display font-extrabold text-sm sm:text-base text-slate-400">
+                        VS
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-3">
+                    <span id="arena-p2-badge" class="px-3.5 py-1 rounded-full bg-rose-50 text-rose-500 border border-rose-200/70 text-xs font-bold uppercase tracking-wider truncate max-w-[110px] sm:max-w-[150px]">
+                        CPU
+                    </span>
+                    <div id="cpu-hand-box" class="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-[2rem] bg-slate-100/90 border border-white shadow-[inset_4px_4px_10px_rgba(148,163,184,0.22),inset_-4px_-4px_10px_rgba(255,255,255,0.95)] flex items-center justify-center transition-all">
+                        <span id="cpu-hand" class="text-5xl sm:text-6xl md:text-7xl select-none cpu-mirror">🤜</span>
+                    </div>
+                    <span id="cpu-choice-label" class="text-xs sm:text-sm font-semibold text-slate-500 h-5">Esperando</span>
+                </div>
+            </div>
+
+            <!-- Botones de Elección -->
+            <div id="controls-container" class="w-full max-w-xl grid grid-cols-3 gap-3.5 sm:gap-5 pt-2">
+                <button onclick="handleChoiceInput('piedra')" data-choice="piedra" class="choice-btn group flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-[1.75rem] bg-gradient-to-b from-white to-amber-50/70">
+                    <span class="text-4xl sm:text-5xl group-hover:scale-110 transition-transform duration-200">🪨</span>
+                    <span class="font-display font-bold text-sm sm:text-base text-slate-800">Piedra</span>
+                </button>
+
+                <button onclick="handleChoiceInput('papel')" data-choice="papel" class="choice-btn group flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-[1.75rem] bg-gradient-to-b from-white to-sky-50/70">
+                    <span class="text-4xl sm:text-5xl group-hover:scale-110 transition-transform duration-200">📄</span>
+                    <span class="font-display font-bold text-sm sm:text-base text-slate-800">Papel</span>
+                </button>
+
+                <button onclick="handleChoiceInput('tijera')" data-choice="tijera" class="choice-btn group flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-[1.75rem] bg-gradient-to-b from-white to-rose-50/70">
+                    <span class="text-4xl sm:text-5xl group-hover:scale-110 transition-transform duration-200">✂️</span>
+                    <span class="font-display font-bold text-sm sm:text-base text-slate-800">Tijera</span>
+                </button>
+            </div>
+
+            <!-- Overlay de Fin de Serie -->
+            <div id="match-over-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20 animate-reveal">
+                <div id="match-over-icon" class="text-6xl sm:text-7xl mb-3">🏆</div>
+                <h3 id="match-over-title" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 mb-2">
+                    ¡Campeón de la Serie!
+                </h3>
+                <p id="match-over-desc" class="text-slate-600 font-medium text-sm sm:text-base max-w-md mb-6">
+                    Has derrotado a la computadora 2 a 1 en una batalla épica.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3.5">
+                    <button onclick="resetGame()" class="neo-btn px-6 py-3.5 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white font-display font-bold text-base sm:text-lg">
+                        Jugar Nueva Serie 🔄
+                    </button>
+                    <button onclick="handleReturnToMenuClick()" class="neo-btn px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-white text-slate-700 font-display font-bold text-base sm:text-lg">
+                        🏠 Menú Principal
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Historial Reciente de Jugadas -->
+        <section class="neo-card rounded-[1.75rem] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-sm sm:text-base text-slate-800 flex items-center gap-2">
+                    <span>📜</span> Historial de Jugadas Recientes
+                </h3>
+                <span id="total-rounds-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+                    0 partidas
+                </span>
+            </div>
+
+            <div id="history-list" class="flex flex-col gap-2 max-h-44 overflow-y-auto pr-1">
+                <div class="text-center py-6 text-xs sm:text-sm font-medium text-slate-400">
+                    Aún no hay jugadas registradas. ¡Haz tu primer movimiento!
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Pie de página discreto con atajos dinámicos -->
+    <footer id="keyboard-hints" class="hidden mt-6 text-center text-xs font-medium text-slate-500 neo-card-sm px-4 py-2 rounded-full">
+        Atajos de teclado: <kbd class="px-1.5 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-slate-700 font-bold">1</kbd> Piedra · 
+        <kbd class="px-1.5 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-slate-700 font-bold">2</kbd> Papel · 
+        <kbd class="px-1.5 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-slate-700 font-bold">3</kbd> Tijera
+    </footer>
+
+    <!-- Lógica Principal de la Aplicación (Módulo JS) -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
